@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SceneSwitcher.h"
+#include <string.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,6 +19,66 @@ typedef enum ActiveSceneTag
 } ActiveScene;
 
 extern ActiveScene gActiveScene;
+
+static inline void Scenes_InitUniformIdentity(GlobalContext_MyUniformData* data)
+{
+    if (data == NULL)
+    {
+        return;
+    }
+
+    memset(data, 0, sizeof(GlobalContext_MyUniformData));
+    data->modelMatrix = glm::mat4(1.0f);
+    data->viewMatrix = glm::mat4(1.0f);
+    data->projectionMatrix = glm::mat4(1.0f);
+    data->fade = glm::vec4(0.0f);
+}
+
+static inline VkResult Scenes_WriteUniformData(VkDevice device,
+                                               VkDeviceMemory memory,
+                                               const GlobalContext_MyUniformData* data,
+                                               FILE* logFile,
+                                               const char* tag)
+{
+    if (device == VK_NULL_HANDLE || memory == VK_NULL_HANDLE || data == NULL)
+    {
+        if (logFile != NULL && tag != NULL)
+        {
+            fprintf(logFile, "%s --> invalid uniform buffer parameters\n", tag);
+        }
+        return VK_ERROR_INITIALIZATION_FAILED;
+    }
+
+    void* mapped = NULL;
+    VkResult vkResult = vkMapMemory(device,
+                                    memory,
+                                    0,
+                                    sizeof(GlobalContext_MyUniformData),
+                                    0,
+                                    &mapped);
+    if (vkResult != VK_SUCCESS)
+    {
+        if (logFile != NULL && tag != NULL)
+        {
+            fprintf(logFile, "%s --> vkMapMemory() failed %d\n", tag, vkResult);
+        }
+        return vkResult;
+    }
+
+    if (mapped == NULL)
+    {
+        if (logFile != NULL && tag != NULL)
+        {
+            fprintf(logFile, "%s --> vkMapMemory() returned NULL pointer\n", tag);
+        }
+        vkUnmapMemory(device, memory);
+        return VK_ERROR_MEMORY_MAP_FAILED;
+    }
+
+    memcpy(mapped, data, sizeof(GlobalContext_MyUniformData));
+    vkUnmapMemory(device, memory);
+    return VK_SUCCESS;
+}
 
 // Scene 0 interface
 VkResult Scene0_UpdateUniformBuffer(void);

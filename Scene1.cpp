@@ -727,8 +727,7 @@ void Scene1_UpdateCameraAnim(void)
 VkResult Scene1_UpdateUniformBuffer(void)
 {
     GlobalContext_MyUniformData scene1;
-    memset(&scene1, 0, sizeof(scene1));
-    scene1.modelMatrix = glm::mat4(1.0f);
+    Scenes_InitUniformIdentity(&scene1);
 
     glm::mat4 V = glm::mat4_cast(glm::conjugate(sCamQ));
     V[3] = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
@@ -746,21 +745,11 @@ VkResult Scene1_UpdateUniformBuffer(void)
                              (float)gCtx_Switcher.winHeight,
                              sOverlaySizeFrac);
 
-    void* p = NULL;
-    VkResult vkResult = vkMapMemory(gCtx_Switcher.vkDevice,
-                                    gCtx_Switcher.uniformData_scene1.vkDeviceMemory,
-                                    0,
-                                    sizeof(scene1),
-                                    0,
-                                    &p);
-    if (vkResult != VK_SUCCESS)
-    {
-        fprintf(gCtx_Switcher.gpFile, "Scene1_UpdateUniformBuffer() --> vkMapMemory() failed %d\n", vkResult);
-        return vkResult;
-    }
-    memcpy(p, &scene1, sizeof(scene1));
-    vkUnmapMemory(gCtx_Switcher.vkDevice, gCtx_Switcher.uniformData_scene1.vkDeviceMemory);
-    return VK_SUCCESS;
+    return Scenes_WriteUniformData(gCtx_Switcher.vkDevice,
+                                   gCtx_Switcher.uniformData_scene1.vkDeviceMemory,
+                                   &scene1,
+                                   gCtx_Switcher.gpFile,
+                                   "Scene1_UpdateUniformBuffer()");
 }
 
 void Scene1_StartSequence(void)
