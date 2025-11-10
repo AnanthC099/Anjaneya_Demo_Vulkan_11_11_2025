@@ -918,20 +918,14 @@ static VkResult CreateCompositeUniformBuffer(void)
     }
 
     GlobalContext_MyUniformData data;
-    memset(&data, 0, sizeof(data));
-    data.modelMatrix = glm::mat4(1.0f);
-    data.viewMatrix = glm::mat4(1.0f);
-    data.projectionMatrix = glm::mat4(1.0f);
-    data.fade = glm::vec4(0.0f);
+    Scenes_InitUniformIdentity(&data);
 
-    void* mapped = NULL;
-    vkResult = vkMapMemory(gCtx_Switcher.vkDevice,
-                           gCompositeUniformData.vkDeviceMemory,
-                           0,
-                           sizeof(data),
-                           0,
-                           &mapped);
-    if (vkResult != VK_SUCCESS || !mapped)
+    vkResult = Scenes_WriteUniformData(gCtx_Switcher.vkDevice,
+                                       gCompositeUniformData.vkDeviceMemory,
+                                       &data,
+                                       gCtx_Switcher.gpFile,
+                                       "CreateCompositeUniformBuffer()");
+    if (vkResult != VK_SUCCESS)
     {
         vkFreeMemory(gCtx_Switcher.vkDevice, gCompositeUniformData.vkDeviceMemory, NULL);
         gCompositeUniformData.vkDeviceMemory = VK_NULL_HANDLE;
@@ -939,9 +933,6 @@ static VkResult CreateCompositeUniformBuffer(void)
         gCompositeUniformData.vkBuffer = VK_NULL_HANDLE;
         return vkResult;
     }
-
-    memcpy(mapped, &data, sizeof(data));
-    vkUnmapMemory(gCtx_Switcher.vkDevice, gCompositeUniformData.vkDeviceMemory);
 
     return VK_SUCCESS;
 }
@@ -972,28 +963,14 @@ static VkResult UpdateCompositeUniformBuffer(float transition, float focusPull)
     }
 
     GlobalContext_MyUniformData data;
-    memset(&data, 0, sizeof(data));
-    data.modelMatrix = glm::mat4(1.0f);
-    data.viewMatrix = glm::mat4(1.0f);
-    data.projectionMatrix = glm::mat4(1.0f);
+    Scenes_InitUniformIdentity(&data);
     data.fade = glm::vec4(transition, 1.0f - transition, focusPull, 0.0f);
 
-    void* mapped = NULL;
-    VkResult vkResult = vkMapMemory(gCtx_Switcher.vkDevice,
-                                    gCompositeUniformData.vkDeviceMemory,
-                                    0,
-                                    sizeof(data),
-                                    0,
-                                    &mapped);
-    if (vkResult != VK_SUCCESS)
-    {
-        return vkResult;
-    }
-
-    memcpy(mapped, &data, sizeof(data));
-    vkUnmapMemory(gCtx_Switcher.vkDevice, gCompositeUniformData.vkDeviceMemory);
-
-    return VK_SUCCESS;
+    return Scenes_WriteUniformData(gCtx_Switcher.vkDevice,
+                                   gCompositeUniformData.vkDeviceMemory,
+                                   &data,
+                                   gCtx_Switcher.gpFile,
+                                   "UpdateCompositeUniformBuffer()");
 }
 
 static VkResult EnsureOffscreenSampler(void)

@@ -17,9 +17,7 @@
 VkResult Scene0_UpdateUniformBuffer(void)
 {
     GlobalContext_MyUniformData myUniformData;
-    memset(&myUniformData, 0, sizeof(GlobalContext_MyUniformData));
-
-    myUniformData.modelMatrix = glm::mat4(1.0f);
+    Scenes_InitUniformIdentity(&myUniformData);
 
     glm::mat4 translationMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -4.0f));
 
@@ -58,21 +56,10 @@ VkResult Scene0_UpdateUniformBuffer(void)
     }
     myUniformData.fade = glm::vec4(fade, 0.0f, 0.0f, 0.0f);
 
-    void* data = NULL;
-    VkResult vkResult = vkMapMemory(gCtx_Switcher.vkDevice,
-                                    gCtx_Switcher.uniformData_scene0.vkDeviceMemory,
-                                    0,
-                                    sizeof(GlobalContext_MyUniformData),
-                                    0,
-                                    &data);
-    if (vkResult != VK_SUCCESS)
-    {
-        fprintf(gCtx_Switcher.gpFile, "Scene0_UpdateUniformBuffer() --> vkMapMemory() failed %d\n", vkResult);
-        return vkResult;
-    }
-
-    memcpy(data, &myUniformData, sizeof(GlobalContext_MyUniformData));
-    vkUnmapMemory(gCtx_Switcher.vkDevice, gCtx_Switcher.uniformData_scene0.vkDeviceMemory);
-    return VK_SUCCESS;
+    return Scenes_WriteUniformData(gCtx_Switcher.vkDevice,
+                                   gCtx_Switcher.uniformData_scene0.vkDeviceMemory,
+                                   &myUniformData,
+                                   gCtx_Switcher.gpFile,
+                                   "Scene0_UpdateUniformBuffer()");
 }
 
